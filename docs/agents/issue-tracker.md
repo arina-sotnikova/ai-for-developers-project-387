@@ -2,6 +2,9 @@
 
 Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
 
+The current issue tracker is `arina-sotnikova/ai-for-developers-project-387`.
+The first project's tracker, `arina-sotnikova/ai-for-developers-project-386`, is an archive: read it, but do not create anything there.
+
 ## Conventions
 
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
