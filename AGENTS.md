@@ -34,8 +34,6 @@
 Issues and specs live in this repo's GitHub Issues; use the `gh` CLI. See `docs/agents/issue-tracker.md`.
 The current issue tracker is `arina-sotnikova/ai-for-developers-project-387`.
 The first project's tracker, `arina-sotnikova/ai-for-developers-project-386`, is an archive: read it, but do not create anything there.
-The current issue tracker is `arina-sotnikova/ai-for-developers-project-387`.
-The first project's tracker, `arina-sotnikova/ai-for-developers-project-386`, is an archive: read it, but do not create anything there.
 
 ### Triage labels
 

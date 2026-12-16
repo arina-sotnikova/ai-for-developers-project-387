@@ -123,6 +123,21 @@ Set-Location "$HOME\hexlet-code\ai-for-developers-project-387"
 
 Если CLI распакован в другую папку, замените путь к `opencode.exe`. Не вставляйте секреты в чат или файлы репозитория.
 
+## Агент OpenCode в GitHub Actions
+
+Комментарий с командой в issue или pull request запускает OpenCode на серверах GitHub. Агент отвечает комментарием там же. Запуск происходит только после создания комментария (`issue_comment` для issue и pull request, `pull_request_review_comment` для комментария к строке diff). Вызвать агента может только владелец репозитория; комментарии ботов игнорируются.
+
+Команды вызова:
+
+- `/oc <задача>` — например: `/oc Объясни назначение этого issue.`
+- `/opencode <задача>` — например: `/opencode Проверь описание задачи и задай уточняющие вопросы.`
+
+На раннере устанавливается `@opencode/cli` версии `2.5.1` и используется модель `opencode/deepseek-v4.1-flash`. Агенту доступны скиллы из `mattpocock/skills` и настройки проекта из `docs/agents/`.
+
+Ответ появится в том же issue или pull request, а прогон можно посмотреть на странице Actions в воркфлоу [opencode](https://github.com/arina-sotnikova/ai-for-developers-project-387/actions/workflows/opencode.yml). Задание работает не дольше 12 минут; для одного issue или pull request одновременно выполняется не больше одного запуска.
+
+Для запуска нужны секреты `OPENCODE_API_KEY` и `AGENT_GITHUB_TOKEN`. Добавьте их в **Settings → Secrets and variables → Actions**.
+
 ## Первый проект
 
 Работа над продолжением начата от версии `v0.2.0` первого проекта — коммита [`98433e0`](https://github.com/arina-sotnikova/ai-for-developers-project-386/commit/98433e00c0fc75e5e369362c7f1d92ebb2de79c5) репозитория [arina-sotnikova/ai-for-developers-project-386](https://github.com/arina-sotnikova/ai-for-developers-project-386).
