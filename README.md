@@ -138,6 +138,8 @@ Set-Location "$HOME\hexlet-code\ai-for-developers-project-387"
 
 Для запуска нужны секреты `OPENCODE_API_KEY` и `AGENT_GITHUB_TOKEN`. Добавьте их в **Settings → Secrets and variables → Actions**.
 
+Чтобы задать вопрос, откройте issue или pull request и оставьте комментарий с `/oc` или `/opencode` и текстом задачи. Примеры: [проверка настроек и скиллов](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/1) и [объяснение учебной задачи](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/2).
+
 ## Первый проект
 
 Работа над продолжением начата от версии `v0.2.0` первого проекта — коммита [`98433e0`](https://github.com/arina-sotnikova/ai-for-developers-project-386/commit/98433e00c0fc75e5e369362c7f1d92ebb2de79c5) репозитория [arina-sotnikova/ai-for-developers-project-386](https://github.com/arina-sotnikova/ai-for-developers-project-386).
