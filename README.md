@@ -140,6 +140,33 @@ Set-Location "$HOME\hexlet-code\ai-for-developers-project-387"
 
 Чтобы задать вопрос, откройте issue или pull request и оставьте комментарий с `/oc` или `/opencode` и текстом задачи. Примеры: [проверка настроек и скиллов](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/1) и [объяснение учебной задачи](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/2).
 
+### От обращения до тикетов
+
+Новое обращение без меток triage автоматически получает предварительный разбор. Для ручного разбора в issue можно написать:
+
+```text
+/oc разбери обращение по скиллу triage, предложи следующий шаг, код пока не меняй
+```
+
+Владелец отвечает на вопросы агента и согласует ожидаемое поведение. Затем агент публикует спецификацию и тикеты командами `to-spec` и `to-tickets`, например:
+
+```text
+/oc запусти скилл to-spec: синтезируй спецификацию из этого issue и всего его обсуждения.
+/oc запусти скилл to-tickets по спецификации #4 и обсуждению исходного обращения #3.
+```
+
+Владелец проверяет и согласует спецификацию и тикеты комментарием в исходном issue со ссылками на них. Дальше агент `implement-spec` работает по согласованным тикетам.
+
+Пример цепочки: [исходное обращение #3](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/3), [спецификация #4](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/4), тикеты [#5](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/5), [#6](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/6), [#7](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/7), [комментарий согласования](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/3#issuecomment-7798691617).
+
+### Автотриаж новых обращений
+
+Workflow `opencode-triage` запускается только при создании issue (`issues: opened`). Задание работает только для issue от владельца репозитория и пропускает авторов-ботов. Уже подготовленные issue с метками `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix` и метками `wayfinder:*` повторно не разбираются. Спецификации и тикеты, опубликованные через `GITHUB_TOKEN`, сами не запускают новые workflow.
+
+Автотриаж использует модель `opencode/deepseek-v4.1-flash` и `@opencode/cli` версии `2.5.1`. Агент проверяет приложение и issue, затем оставляет комментарий в том же issue; код он не меняет. Задание длится не дольше 10 минут. Для одного issue выполняется не больше одного запуска одновременно. Прогоны доступны на странице Actions в workflow [opencode-triage](https://github.com/arina-sotnikova/ai-for-developers-project-387/actions/workflows/opencode-triage.yml).
+
+Примеры: [обращение, разобранное автотриажем](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/8), [исходное обращение](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/3), [спецификация](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/4), [тикеты](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/5), [комментарий согласования](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/3#issuecomment-7798691617).
+
 ## Первый проект
 
 Работа над продолжением начата от версии `v0.2.0` первого проекта — коммита [`98433e0`](https://github.com/arina-sotnikova/ai-for-developers-project-386/commit/98433e00c0fc75e5e369362c7f1d92ebb2de79c5) репозитория [arina-sotnikova/ai-for-developers-project-386](https://github.com/arina-sotnikova/ai-for-developers-project-386).
