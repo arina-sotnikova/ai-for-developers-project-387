@@ -270,6 +270,7 @@ export function GuestDetailsPage() {
   const [topic, setTopic] = useState(() => sessionStorage.getItem("booking.topic") ?? "");
   const [nameTouched, setNameTouched] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
+  const [topicTouched, setTopicTouched] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState("");
@@ -295,12 +296,20 @@ export function GuestDetailsPage() {
       : email.trim() && !validEmail && (emailTouched || submitAttempted)
         ? "Введите корректный email."
         : "";
+  const topicValidationError =
+    topic.trim().length > 100
+      ? "Тема должна быть не длиннее 100 символов."
+      : /[\r\n]/.test(topic)
+        ? "Тема должна быть одной строкой."
+        : "";
+  const topicError =
+    topicValidationError && (topicTouched || submitAttempted) ? topicValidationError : "";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitAttempted(true);
     setSubmissionError("");
-    if (!validName || !validEmail || submitting) return;
+    if (!validName || !validEmail || topicValidationError || submitting) return;
 
     setSubmitting(true);
     try {
@@ -376,6 +385,9 @@ export function GuestDetailsPage() {
             placeholder="Например: обсудить план на квартал"
             maxLength={100}
             value={topic}
+            error={topicError}
+            onBlur={() => setTopicTouched(true)}
+            onInvalid={() => setSubmitAttempted(true)}
             onChange={(event) => {
               const value = event.currentTarget.value;
               setTopic(value);

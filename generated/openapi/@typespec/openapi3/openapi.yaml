@@ -153,6 +153,7 @@ components:
           $ref: '#/components/schemas/Guest'
         topic:
           type: string
+          pattern: ^(?![\s\S]*[\r\n])\s*[^\r\n]{0,100}\s*$
     BookingConflictError:
       type: object
       required:
@@ -187,6 +188,7 @@ components:
           $ref: '#/components/schemas/Guest'
         topic:
           type: string
+          pattern: ^(?![\s\S]*[\r\n])\s*[^\r\n]{0,100}\s*$
     CreateMeetingTypeRequest:
       type: object
       required:

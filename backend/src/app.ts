@@ -62,6 +62,20 @@ const buildApp = (options: AppOptions = {}): FastifyInstance => {
       reply.code(201).send(meetingType);
     },
     createBooking(request, reply) {
+      const requestedTopic = request.body.topic;
+      if (
+        requestedTopic !== undefined &&
+        (requestedTopic.trim().length > 100 || /[\r\n]/.test(requestedTopic))
+      ) {
+        reply.code(400).send({
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Topic must be at most 100 characters and contain no line breaks",
+          },
+        });
+        return;
+      }
+
       const meetingType = meetingTypes.find(
         (candidate) => candidate.id === request.body.meetingTypeId,
       );
@@ -133,7 +147,7 @@ const buildApp = (options: AppOptions = {}): FastifyInstance => {
         startsAt: new Date(startsAt).toISOString(),
         endsAt: new Date(endsAt).toISOString(),
         guest: request.body.guest,
-        ...(request.body.topic?.trim() ? { topic: request.body.topic.trim() } : {}),
+        ...(requestedTopic?.trim() ? { topic: requestedTopic.trim() } : {}),
       };
       bookings.push(booking);
       reply.code(201).send(booking);

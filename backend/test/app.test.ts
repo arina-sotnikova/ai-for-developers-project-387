@@ -412,6 +412,85 @@ test("POST /api/bookings stores topic and returns it in upcoming Owner meetings"
   await app.close();
 });
 
+test.each([
+  ["a topic longer than 100 UTF-16 code units", "x".repeat(101)],
+  ["a topic containing 102 UTF-16 code units", "😀".repeat(51)],
+  ["a topic containing a line break", "Обсудить план\nна квартал"],
+  ["a topic containing a carriage return", "Обсудить план\rна квартал"],
+])("POST /api/bookings rejects %s without occupying the slot", async (_description, topic) => {
+  const app = buildApp({ now: () => new Date(FIXED_NOW) });
+  const meetingType = await createMeetingType(app, 30);
+  const meetingTypeId = meetingType.json().id;
+
+  const rejected = await app.inject({
+    method: "POST",
+    url: "/api/bookings",
+    payload: {
+      meetingTypeId,
+      startsAt: "2026-12-15T06:15:00Z",
+      guest: { name: "Анна Иванова", email: "anna@example.com" },
+      topic,
+    },
+  });
+  const upcoming = await app.inject({
+    method: "GET",
+    url: "/api/owner/meetings",
+  });
+  const availableSlots = await app.inject({
+    method: "GET",
+    url: `/api/slots?meetingTypeId=${meetingTypeId}&date=2026-12-15`,
+  });
+
+  expect(rejected.statusCode).toBe(400);
+  expect(rejected.json()).toMatchObject({
+    error: {
+      code: "VALIDATION_ERROR",
+      message: expect.any(String),
+    },
+  });
+  expect(upcoming.statusCode).toBe(200);
+  expect(upcoming.json()).toEqual([]);
+  expect(availableSlots.statusCode).toBe(200);
+  expect(availableSlots.json()).toContainEqual({
+    startsAt: "2026-12-15T06:15:00.000Z",
+    endsAt: "2026-12-15T06:45:00.000Z",
+  });
+  await app.close();
+});
+
+test("POST /api/bookings trims topic before checking its length", async () => {
+  const app = buildApp({ now: () => new Date(FIXED_NOW) });
+  const meetingType = await createMeetingType(app, 30);
+  const meetingTypeId = meetingType.json().id;
+
+  const paddedTopic = await app.inject({
+    method: "POST",
+    url: "/api/bookings",
+    payload: {
+      meetingTypeId,
+      startsAt: "2026-12-15T06:15:00Z",
+      guest: { name: "Анна Иванова", email: "anna@example.com" },
+      topic: `${" ".repeat(8)}${"x".repeat(100)}${" ".repeat(8)}`,
+    },
+  });
+  const whitespaceOnlyTopic = await app.inject({
+    method: "POST",
+    url: "/api/bookings",
+    payload: {
+      meetingTypeId,
+      startsAt: "2026-12-15T06:45:00Z",
+      guest: { name: "Борис Петров", email: "boris@example.com" },
+      topic: " ".repeat(120),
+    },
+  });
+
+  expect(paddedTopic.statusCode).toBe(201);
+  expect(paddedTopic.json().topic).toBe("x".repeat(100));
+  expect(whitespaceOnlyTopic.statusCode).toBe(201);
+  expect(whitespaceOnlyTopic.json()).not.toHaveProperty("topic");
+  await app.close();
+});
+
 test("POST /api/bookings returns 400 VALIDATION_ERROR for a malformed JSON body", async () => {
   const app = buildApp();
 

@@ -581,6 +581,48 @@ test("submits an optional topic and shows it on the confirmation page", async ()
   });
 });
 
+test.each([
+  [
+    "a topic longer than 100 characters",
+    "x".repeat(101),
+    "Тема должна быть не длиннее 100 символов.",
+  ],
+  [
+    "a topic containing a line break",
+    "Обсудить план\nна квартал",
+    "Тема должна быть одной строкой.",
+  ],
+])(
+  "does not submit %s and preserves entered guest data",
+  async (_description, topicValue, error) => {
+    if (/[\r\n]/.test(topicValue)) {
+      sessionStorage.setItem("booking.topic", topicValue);
+    }
+    await openGuestDetails();
+    const topic = screen.getByRole("textbox", { name: /Тема разговора/ });
+    fireEvent.change(screen.getByLabelText(/^Ваше имя/), {
+      target: { value: "Анна Иванова" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Email/), {
+      target: { value: "anna@example.com" },
+    });
+    if (!/[\r\n]/.test(topicValue)) {
+      fireEvent.change(topic, { target: { value: topicValue } });
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Записаться" }));
+
+    expect(await screen.findByText(error)).toBeTruthy();
+    expect(createBooking).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/^Ваше имя/)).toHaveProperty("value", "Анна Иванова");
+    expect(screen.getByLabelText(/^Email/)).toHaveProperty("value", "anna@example.com");
+    expect(sessionStorage.getItem("booking.topic")).toBe(topicValue);
+    if (!/[\r\n]/.test(topicValue)) {
+      expect(topic).toHaveProperty("value", topicValue);
+    }
+    expect(screen.queryByText("Это время уже занято. Выберите другой слот.")).toBeNull();
+  },
+);
+
 test("returns to Booking when guest details are opened without a selected slot", async () => {
   renderBookingService("/booking/guest-details");
 
