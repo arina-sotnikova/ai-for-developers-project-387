@@ -536,11 +536,47 @@ test("validates guest details and submits the booking to the confirmation page",
   expect(screen.getByText("Время").nextElementSibling?.textContent).toBe(expectedTime);
   expect(screen.getByText("Анна Иванова")).toBeTruthy();
   expect(screen.getByText("anna@example.com")).toBeTruthy();
+  expect(screen.queryByText("Тема разговора")).toBeNull();
   expect(createBooking).toHaveBeenCalledWith({
     body: {
       meetingTypeId: meetingType.id,
       startsAt: slot.startsAt,
       guest: { name: "Анна Иванова", email: "anna@example.com" },
+    },
+  });
+});
+
+test("submits an optional topic and shows it on the confirmation page", async () => {
+  const { meetingType, slot } = await openGuestDetails();
+  const booking: Booking = {
+    id: "a7fd66c0-f2fd-4e50-a669-6109df2b1d5e",
+    meetingTypeId: meetingType.id,
+    startsAt: slot.startsAt,
+    endsAt: slot.endsAt,
+    guest: { name: "Анна Иванова", email: "anna@example.com" },
+    topic: "Обсудить план на квартал",
+  };
+  vi.mocked(createBooking).mockResolvedValue({ data: booking, error: undefined });
+  const topic = screen.getByRole("textbox", { name: /Тема разговора/ });
+
+  expect(topic).toHaveProperty("maxLength", 100);
+  fireEvent.change(screen.getByLabelText(/^Ваше имя/), {
+    target: { value: "Анна Иванова" },
+  });
+  fireEvent.change(screen.getByLabelText(/^Email/), {
+    target: { value: "anna@example.com" },
+  });
+  fireEvent.change(topic, { target: { value: booking.topic } });
+  fireEvent.click(screen.getByRole("button", { name: "Записаться" }));
+
+  expect(await screen.findByRole("heading", { name: "Запись подтверждена" })).toBeTruthy();
+  expect(screen.getByText("Тема разговора").nextElementSibling?.textContent).toBe(booking.topic);
+  expect(createBooking).toHaveBeenCalledWith({
+    body: {
+      meetingTypeId: meetingType.id,
+      startsAt: slot.startsAt,
+      guest: { name: "Анна Иванова", email: "anna@example.com" },
+      topic: booking.topic,
     },
   });
 });
@@ -578,6 +614,9 @@ test.each([
     data: undefined,
     error,
   });
+  fireEvent.change(screen.getByLabelText(/^Тема разговора/), {
+    target: { value: "Обсудить план на квартал" },
+  });
   fireEvent.change(screen.getByLabelText(/^Ваше имя/), {
     target: { value: "Анна Иванова" },
   });
@@ -588,6 +627,10 @@ test.each([
   expect(screen.queryByText("do not show this technical message")).toBeNull();
   expect(screen.getByLabelText(/^Ваше имя/)).toHaveProperty("value", "Анна Иванова");
   expect(screen.getByLabelText(/^Email/)).toHaveProperty("value", "anna@example.com");
+  expect(screen.getByLabelText(/^Тема разговора/)).toHaveProperty(
+    "value",
+    "Обсудить план на квартал",
+  );
 
   fireEvent.click(screen.getByRole("link", { name: "Назад" }));
   expect(await screen.findByRole("heading", { name: "Выберите тип встречи" })).toBeTruthy();
@@ -604,4 +647,8 @@ test.each([
 
   expect(await screen.findByLabelText(/^Ваше имя/)).toHaveProperty("value", "Анна Иванова");
   expect(screen.getByLabelText(/^Email/)).toHaveProperty("value", "anna@example.com");
+  expect(screen.getByLabelText(/^Тема разговора/)).toHaveProperty(
+    "value",
+    "Обсудить план на квартал",
+  );
 });

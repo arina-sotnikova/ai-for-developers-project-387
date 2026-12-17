@@ -267,6 +267,7 @@ export function GuestDetailsPage() {
   const selection = isGuestDetailsState(location.state) ? location.state : undefined;
   const [name, setName] = useState(() => sessionStorage.getItem("booking.guestName") ?? "");
   const [email, setEmail] = useState(() => sessionStorage.getItem("booking.guestEmail") ?? "");
+  const [topic, setTopic] = useState(() => sessionStorage.getItem("booking.topic") ?? "");
   const [nameTouched, setNameTouched] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
@@ -307,6 +308,7 @@ export function GuestDetailsPage() {
         meetingTypeId: bookingSelection.meetingType.id,
         startsAt: bookingSelection.slot.startsAt,
         guest: { name: name.trim(), email: email.trim() },
+        ...(topic.trim() ? { topic: topic.trim() } : {}),
       });
 
       if (result.error || !result.data) {
@@ -368,6 +370,18 @@ export function GuestDetailsPage() {
               sessionStorage.setItem("booking.guestEmail", value);
             }}
           />
+          <TextInput
+            label="Тема разговора"
+            description="Необязательно"
+            placeholder="Например: обсудить план на квартал"
+            maxLength={100}
+            value={topic}
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              setTopic(value);
+              sessionStorage.setItem("booking.topic", value);
+            }}
+          />
           <Button type="submit" disabled={!validName || !validEmail || submitting}>
             Записаться
           </Button>
@@ -417,6 +431,12 @@ export function BookingConfirmationPage() {
           <dd>{confirmation.booking.guest.name}</dd>
           <dt>Email</dt>
           <dd>{confirmation.booking.guest.email}</dd>
+          {confirmation.booking.topic && (
+            <>
+              <dt>Тема разговора</dt>
+              <dd>{confirmation.booking.topic}</dd>
+            </>
+          )}
         </dl>
       </Container>
     </main>

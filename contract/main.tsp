@@ -48,6 +48,7 @@ model Booking {
   startsAt: utcDateTime;
   endsAt: utcDateTime;
   guest: Guest;
+  topic?: string;
 }
 
 model CreateBookingRequest {
@@ -55,6 +56,7 @@ model CreateBookingRequest {
   meetingTypeId: string;
   startsAt: utcDateTime;
   guest: Guest;
+  topic?: string;
 }
 
 model ValidationError {

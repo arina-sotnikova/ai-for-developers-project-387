@@ -28,10 +28,12 @@ test("guest completes a booking from the home page to confirmation", async ({ pa
   await expect(page.getByRole("heading", { name: "Ваши данные" })).toBeVisible();
   await page.getByRole("textbox", { name: "Ваше имя" }).fill("Алексей Гость");
   await page.getByRole("textbox", { name: "Email" }).fill("guest@example.com");
+  await page.getByRole("textbox", { name: /Тема разговора/ }).fill("Обсудить план на квартал");
   await page.getByRole("button", { name: "Записаться" }).click();
 
   await expect(page.getByRole("heading", { name: "Запись подтверждена" })).toBeVisible();
   const confirmation = page.locator("dl");
+  await expect(confirmation.getByText("Обсудить план на квартал", { exact: true })).toBeVisible();
   await expect(confirmation.getByText("Знакомство с командой", { exact: true })).toBeVisible();
   await expect(confirmation.getByText("15 декабря", { exact: true })).toBeVisible();
   await expect(confirmation.getByText("09:15", { exact: true })).toBeVisible();
