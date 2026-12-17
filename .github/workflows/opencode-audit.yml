@@ -58,8 +58,6 @@ jobs:
             exit 1
           fi
           echo "source=$SOURCE" >> "$GITHUB_OUTPUT"
-        outputs:
-          source: ${{ steps.setup.outputs.source }}
 
       # Отчёты лежат вне рабочего дерева, в RUNNER_TEMP, и не попадают в коммиты.
       - name: Собрать отчёт Lighthouse
