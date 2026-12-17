@@ -610,7 +610,9 @@ test("validates guest details and submits the booking to the confirmation page",
   fireEvent.keyDown(emailInput, { key: "Enter", code: "Enter", charCode: 13 });
   fireEvent.submit(nameInput.closest("form")!);
 
-  expect(await screen.findByRole("heading", { name: "Запись подтверждена" })).toBeTruthy();
+  expect(
+    await screen.findByRole("heading", { name: "Бронь подтверждена. До встречи!" }),
+  ).toBeTruthy();
   expect(screen.getByText("Консультация")).toBeTruthy();
   const expectedDate = new Intl.DateTimeFormat(undefined, {
     day: "numeric",
@@ -636,30 +638,42 @@ test("validates guest details and submits the booking to the confirmation page",
 });
 
 test("submits an optional topic and shows it on the confirmation page", async () => {
-  const { meetingType, slot } = await openGuestDetails();
+  const { meetingType, slot, guestTime } = await openGuestDetails();
+  const topicValue = "x".repeat(100);
   const booking: Booking = {
     id: "a7fd66c0-f2fd-4e50-a669-6109df2b1d5e",
     meetingTypeId: meetingType.id,
     startsAt: slot.startsAt,
     endsAt: slot.endsAt,
     guest: { name: "Анна Иванова", email: "anna@example.com" },
-    topic: "Обсудить план на квартал",
+    topic: topicValue,
   };
   vi.mocked(createBooking).mockResolvedValue({ data: booking, error: undefined });
   const topic = screen.getByRole("textbox", { name: /Тема разговора/ });
 
-  expect(topic).toHaveProperty("maxLength", 100);
+  expect(topic).toHaveProperty("maxLength", -1);
   fireEvent.change(screen.getByLabelText(/^Ваше имя/), {
     target: { value: "Анна Иванова" },
   });
   fireEvent.change(screen.getByLabelText(/^Email/), {
     target: { value: "anna@example.com" },
   });
-  fireEvent.change(topic, { target: { value: booking.topic } });
+  fireEvent.change(topic, { target: { value: `  ${topicValue}  ` } });
   fireEvent.click(screen.getByRole("button", { name: "Записаться" }));
 
-  expect(await screen.findByRole("heading", { name: "Запись подтверждена" })).toBeTruthy();
-  expect(screen.getByText("Тема разговора").nextElementSibling?.textContent).toBe(booking.topic);
+  const heading = await screen.findByRole("heading", {
+    name: "Бронь подтверждена. До встречи!",
+  });
+  expect(screen.getByText("Тема разговора").nextElementSibling?.textContent).toBe(topicValue);
+  const topicLine = screen.getByText(topicValue);
+  const nextBookingLink = screen.getByRole("link", { name: "Забронировать ещё" });
+  expect(
+    heading.compareDocumentPosition(topicLine) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(
+    topicLine.compareDocumentPosition(nextBookingLink) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(nextBookingLink.getAttribute("href")).toBe("/booking");
   expect(createBooking).toHaveBeenCalledWith({
     body: {
       meetingTypeId: meetingType.id,
@@ -668,12 +682,26 @@ test("submits an optional topic and shows it on the confirmation page", async ()
       topic: booking.topic,
     },
   });
+
+  fireEvent.click(nextBookingLink);
+  expect(await screen.findByRole("heading", { name: "Выберите тип встречи" })).toBeTruthy();
+  expect(sessionStorage.getItem("booking.topic")).toBeNull();
+  expect(sessionStorage.getItem("booking.guestName")).toBe("Анна Иванова");
+  expect(sessionStorage.getItem("booking.guestEmail")).toBe("anna@example.com");
+
+  fireEvent.click(screen.getByRole("button", { name: /Консультация/ }));
+  fireEvent.click(screen.getByRole("button", { name: "15 декабря" }));
+  fireEvent.click(await screen.findByRole("button", { name: guestTime }));
+  fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+  expect(await screen.findByLabelText(/^Тема разговора/)).toHaveProperty("value", "");
+  expect(screen.getByLabelText(/^Ваше имя/)).toHaveProperty("value", "Анна Иванова");
+  expect(screen.getByLabelText(/^Email/)).toHaveProperty("value", "anna@example.com");
 });
 
 test.each([
   [
-    "a topic longer than 100 characters",
-    "x".repeat(101),
+    "a topic longer than 100 trimmed characters",
+    ` ${"x".repeat(101)} `,
     "Тема должна быть не длиннее 100 символов.",
   ],
   [

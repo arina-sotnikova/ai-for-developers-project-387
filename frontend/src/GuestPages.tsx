@@ -383,7 +383,6 @@ export function GuestDetailsPage() {
             label="Тема разговора"
             description="Необязательно"
             placeholder="Например: обсудить план на квартал"
-            maxLength={100}
             value={topic}
             error={topicError}
             onBlur={() => setTopicTouched(true)}
@@ -431,8 +430,14 @@ export function BookingConfirmationPage() {
   return (
     <main className="page">
       <Container>
-        <Title order={1}>Запись подтверждена</Title>
+        <Title order={1}>Бронь подтверждена. До встречи!</Title>
         <dl>
+          {confirmation.booking.topic && (
+            <>
+              <dt>Тема разговора</dt>
+              <dd>{confirmation.booking.topic}</dd>
+            </>
+          )}
           <dt>Тип встречи</dt>
           <dd>{confirmation.meetingType.name}</dd>
           <dt>Дата</dt>
@@ -443,13 +448,14 @@ export function BookingConfirmationPage() {
           <dd>{confirmation.booking.guest.name}</dd>
           <dt>Email</dt>
           <dd>{confirmation.booking.guest.email}</dd>
-          {confirmation.booking.topic && (
-            <>
-              <dt>Тема разговора</dt>
-              <dd>{confirmation.booking.topic}</dd>
-            </>
-          )}
         </dl>
+        <Button
+          component={Link}
+          to="/booking"
+          onClick={() => sessionStorage.removeItem("booking.topic")}
+        >
+          Забронировать ещё
+        </Button>
       </Container>
     </main>
   );

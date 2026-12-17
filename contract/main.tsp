@@ -40,6 +40,10 @@ model Guest {
   email: string;
 }
 
+// Edge whitespace is excluded from the length bound; CR and LF are always rejected.
+@pattern("^(?![\\s\\S]*[\\r\\n])\\s*[^\\r\\n]{0,100}\\s*$")
+scalar BookingTopic extends string;
+
 model Booking {
   @format("uuid")
   id: string;
@@ -48,9 +52,7 @@ model Booking {
   startsAt: utcDateTime;
   endsAt: utcDateTime;
   guest: Guest;
-  // Edge whitespace is excluded from the length bound; CR and LF are always rejected.
-  @pattern("^(?![\\s\\S]*[\\r\\n])\\s*[^\\r\\n]{0,100}\\s*$")
-  topic?: string;
+  topic?: BookingTopic;
 }
 
 model CreateBookingRequest {
@@ -58,9 +60,7 @@ model CreateBookingRequest {
   meetingTypeId: string;
   startsAt: utcDateTime;
   guest: Guest;
-  // Edge whitespace is excluded from the length bound; CR and LF are always rejected.
-  @pattern("^(?![\\s\\S]*[\\r\\n])\\s*[^\\r\\n]{0,100}\\s*$")
-  topic?: string;
+  topic?: BookingTopic;
 }
 
 model ValidationError {
