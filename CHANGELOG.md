@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/arina-sotnikova/ai-for-developers-project-387/compare/v0.2.0...v0.3.0) (2026-12-17)
+
+
+### Features
+
+* тема разговора в Записи ([#10](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/10)) ([6936172](https://github.com/arina-sotnikova/ai-for-developers-project-387/commit/693617217c0f7848091198f8872b11cf5f2a461b))
+
+
+### Bug Fixes
+
+* разрешить публикацию отчёта в pull request ([#10](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/10)) ([ec7acb0](https://github.com/arina-sotnikova/ai-for-developers-project-387/commit/ec7acb0108a61554d2b4d6917dfe43ae4cfaa124))
+
 ## [0.2.0](https://github.com/arina-sotnikova/ai-for-developers-project-386/compare/v0.1.0...v0.2.0) (2026-12-16)
 
 
