@@ -683,6 +683,8 @@ test("submits an optional topic and shows it on the confirmation page", async ()
     },
   });
 
+  expect(sessionStorage.getItem("booking.topic")).toBeNull();
+
   fireEvent.click(nextBookingLink);
   expect(await screen.findByRole("heading", { name: "Выберите тип встречи" })).toBeTruthy();
   expect(sessionStorage.getItem("booking.topic")).toBeNull();
@@ -696,6 +698,45 @@ test("submits an optional topic and shows it on the confirmation page", async ()
   expect(await screen.findByLabelText(/^Тема разговора/)).toHaveProperty("value", "");
   expect(screen.getByLabelText(/^Ваше имя/)).toHaveProperty("value", "Анна Иванова");
   expect(screen.getByLabelText(/^Email/)).toHaveProperty("value", "anna@example.com");
+});
+
+test("does not carry the saved topic into a new booking after successful creation", async () => {
+  const { meetingType, slot, guestTime } = await openGuestDetails();
+  const booking: Booking = {
+    id: "a7fd66c0-f2fd-4e50-a669-6109df2b1d5e",
+    meetingTypeId: meetingType.id,
+    startsAt: slot.startsAt,
+    endsAt: slot.endsAt,
+    guest: { name: "Анна Иванова", email: "anna@example.com" },
+    topic: "Обсудить план на квартал",
+  };
+  vi.mocked(createBooking).mockResolvedValue({ data: booking, error: undefined });
+  fireEvent.change(screen.getByLabelText(/^Ваше имя/), {
+    target: { value: "Анна Иванова" },
+  });
+  fireEvent.change(screen.getByLabelText(/^Email/), {
+    target: { value: "anna@example.com" },
+  });
+  fireEvent.change(screen.getByLabelText(/^Тема разговора/), {
+    target: { value: "Обсудить план на квартал" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Записаться" }));
+
+  expect(
+    await screen.findByRole("heading", { name: "Бронь подтверждена. До встречи!" }),
+  ).toBeTruthy();
+  expect(sessionStorage.getItem("booking.topic")).toBeNull();
+
+  cleanup();
+  renderBookingService("/booking");
+  fireEvent.click(await screen.findByRole("button", { name: /Консультация/ }));
+  const dateButton = await screen.findByRole("button", { name: "15 декабря" });
+  await waitFor(() => expect(dateButton).toHaveProperty("disabled", false));
+  fireEvent.click(dateButton);
+  fireEvent.click(await screen.findByRole("button", { name: guestTime }));
+  fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+
+  expect(await screen.findByLabelText(/^Тема разговора/)).toHaveProperty("value", "");
 });
 
 test.each([

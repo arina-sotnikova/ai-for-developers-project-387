@@ -45,4 +45,31 @@ test("guest completes a booking from the home page to confirmation", async ({ pa
   await expect(confirmation.getByText("09:15", { exact: true })).toBeVisible();
   await expect(confirmation.getByText("Алексей Гость", { exact: true })).toBeVisible();
   await expect(confirmation.getByText("guest@example.com", { exact: true })).toBeVisible();
+
+  await page.getByRole("link", { name: "Забронировать ещё" }).click();
+  await expect(page.getByRole("heading", { name: "Выберите тип встречи" })).toBeVisible();
+  await page.getByRole("button", { name: "15 декабря", exact: true }).click();
+  await page.getByRole("button", { name: "09:45", exact: true }).click();
+  await page.getByRole("button", { name: "Продолжить" }).click();
+
+  await expect(page.getByRole("heading", { name: "Ваши данные" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /Тема разговора/ })).toHaveValue("");
+  await page.getByRole("button", { name: "Записаться" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Бронь подтверждена. До встречи!" }),
+  ).toBeVisible();
+  const confirmationWithoutTopic = page.locator("dl");
+  await expect(
+    confirmationWithoutTopic.getByText("Обсудить план на квартал", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    confirmationWithoutTopic.getByText("Тема разговора", { exact: true }),
+  ).toHaveCount(0);
+  await expect(confirmationWithoutTopic.getByText("15 декабря", { exact: true })).toBeVisible();
+  await expect(confirmationWithoutTopic.getByText("09:45", { exact: true })).toBeVisible();
+  await expect(confirmationWithoutTopic.getByText("Алексей Гость", { exact: true })).toBeVisible();
+  await expect(
+    confirmationWithoutTopic.getByText("guest@example.com", { exact: true }),
+  ).toBeVisible();
 });

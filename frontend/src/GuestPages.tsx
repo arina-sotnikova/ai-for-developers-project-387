@@ -332,6 +332,7 @@ export function GuestDetailsPage() {
         return;
       }
 
+      sessionStorage.removeItem("booking.topic");
       navigate("/booking/confirmation", {
         state: { booking: result.data, meetingType: bookingSelection.meetingType },
       });
@@ -449,11 +450,7 @@ export function BookingConfirmationPage() {
           <dt>Email</dt>
           <dd>{confirmation.booking.guest.email}</dd>
         </dl>
-        <Button
-          component={Link}
-          to="/booking"
-          onClick={() => sessionStorage.removeItem("booking.topic")}
-        >
+        <Button component={Link} to="/booking">
           Забронировать ещё
         </Button>
       </Container>
