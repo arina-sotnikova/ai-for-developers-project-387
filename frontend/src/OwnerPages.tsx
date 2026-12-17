@@ -81,6 +81,12 @@ export function OwnerMeetingsPage() {
                   <dd>{formatOwnerTime(booking.startsAt)}</dd>
                   <dt>Имя Гостя</dt>
                   <dd>{booking.guest.name}</dd>
+                  {booking.topic && (
+                    <>
+                      <dt>Тема разговора</dt>
+                      <dd className="booking-topic">{booking.topic}</dd>
+                    </>
+                  )}
                 </dl>
               </li>
             ))}

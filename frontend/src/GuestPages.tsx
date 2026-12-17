@@ -267,8 +267,10 @@ export function GuestDetailsPage() {
   const selection = isGuestDetailsState(location.state) ? location.state : undefined;
   const [name, setName] = useState(() => sessionStorage.getItem("booking.guestName") ?? "");
   const [email, setEmail] = useState(() => sessionStorage.getItem("booking.guestEmail") ?? "");
+  const [topic, setTopic] = useState(() => sessionStorage.getItem("booking.topic") ?? "");
   const [nameTouched, setNameTouched] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
+  const [topicTouched, setTopicTouched] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState("");
@@ -294,12 +296,20 @@ export function GuestDetailsPage() {
       : email.trim() && !validEmail && (emailTouched || submitAttempted)
         ? "Введите корректный email."
         : "";
+  const topicValidationError =
+    Array.from(topic.trim()).length > 100
+      ? "Тема должна быть не длиннее 100 символов."
+      : /[\r\n]/.test(topic)
+        ? "Тема должна быть одной строкой."
+        : "";
+  const topicError =
+    topicValidationError && (topicTouched || submitAttempted) ? topicValidationError : "";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitAttempted(true);
     setSubmissionError("");
-    if (!validName || !validEmail || submitting) return;
+    if (!validName || !validEmail || topicValidationError || submitting) return;
 
     setSubmitting(true);
     try {
@@ -307,6 +317,7 @@ export function GuestDetailsPage() {
         meetingTypeId: bookingSelection.meetingType.id,
         startsAt: bookingSelection.slot.startsAt,
         guest: { name: name.trim(), email: email.trim() },
+        ...(topic.trim() ? { topic: topic.trim() } : {}),
       });
 
       if (result.error || !result.data) {
@@ -321,6 +332,7 @@ export function GuestDetailsPage() {
         return;
       }
 
+      sessionStorage.removeItem("booking.topic");
       navigate("/booking/confirmation", {
         state: { booking: result.data, meetingType: bookingSelection.meetingType },
       });
@@ -368,6 +380,20 @@ export function GuestDetailsPage() {
               sessionStorage.setItem("booking.guestEmail", value);
             }}
           />
+          <TextInput
+            label="Тема разговора"
+            description="Необязательно"
+            placeholder="Например: обсудить план на квартал"
+            value={topic}
+            error={topicError}
+            onBlur={() => setTopicTouched(true)}
+            onInvalid={() => setSubmitAttempted(true)}
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              setTopic(value);
+              sessionStorage.setItem("booking.topic", value);
+            }}
+          />
           <Button type="submit" disabled={!validName || !validEmail || submitting}>
             Записаться
           </Button>
@@ -405,8 +431,14 @@ export function BookingConfirmationPage() {
   return (
     <main className="page">
       <Container>
-        <Title order={1}>Запись подтверждена</Title>
+        <Title order={1}>Бронь подтверждена. До встречи!</Title>
         <dl>
+          {confirmation.booking.topic && (
+            <>
+              <dt>Тема разговора</dt>
+              <dd>{confirmation.booking.topic}</dd>
+            </>
+          )}
           <dt>Тип встречи</dt>
           <dd>{confirmation.meetingType.name}</dd>
           <dt>Дата</dt>
@@ -418,6 +450,9 @@ export function BookingConfirmationPage() {
           <dt>Email</dt>
           <dd>{confirmation.booking.guest.email}</dd>
         </dl>
+        <Button component={Link} to="/booking">
+          Забронировать ещё
+        </Button>
       </Container>
     </main>
   );

@@ -413,6 +413,95 @@ test("shows upcoming Owner meetings in Moscow time without guest email", async (
   expect(listOwnerMeetings).toHaveBeenCalledOnce();
 });
 
+test("shows each upcoming Owner meeting topic below the guest name", async () => {
+  const meetingType: MeetingType = {
+    id: "5b673c17-41b8-4efb-8a8b-9a3cad8dc563",
+    name: "Консультация",
+    description: "Обсудить проект",
+    durationMinutes: 30,
+  };
+  vi.mocked(listMeetingTypes).mockResolvedValue({ data: [meetingType], error: undefined });
+  vi.mocked(listOwnerMeetings).mockResolvedValue({
+    data: [
+      {
+        id: "a7fd66c0-f2fd-4e50-a669-6109df2b1d5e",
+        meetingTypeId: meetingType.id,
+        startsAt: "2026-12-15T06:00:00.000Z",
+        endsAt: "2026-12-15T06:30:00.000Z",
+        guest: { name: "Анна Иванова", email: "anna@example.com" },
+        topic: "Обсудить план на квартал",
+      },
+      {
+        id: "b2fd66c0-f2fd-4e50-a669-6109df2b1d5e",
+        meetingTypeId: meetingType.id,
+        startsAt: "2026-12-16T06:00:00.000Z",
+        endsAt: "2026-12-16T06:30:00.000Z",
+        guest: { name: "Анна Иванова", email: "anna@example.com" },
+        topic: "Обсудить бюджет",
+      },
+    ],
+    error: undefined,
+  });
+
+  renderBookingService("/owner/meetings");
+
+  const meetings = await screen.findAllByRole("listitem");
+  expect(meetings).toHaveLength(2);
+  expect(
+    within(meetings[0]!).getByText("Имя Гостя").nextElementSibling?.nextElementSibling?.textContent,
+  ).toBe("Тема разговора");
+  expect(within(meetings[0]!).getByText("Тема разговора").nextElementSibling?.textContent).toBe(
+    "Обсудить план на квартал",
+  );
+  expect(
+    within(meetings[1]!).getByText("Имя Гостя").nextElementSibling?.nextElementSibling?.textContent,
+  ).toBe("Тема разговора");
+  expect(within(meetings[1]!).getByText("Тема разговора").nextElementSibling?.textContent).toBe(
+    "Обсудить бюджет",
+  );
+});
+
+test("does not show a topic label for empty or absent Owner meeting topics", async () => {
+  const meetingType: MeetingType = {
+    id: "5b673c17-41b8-4efb-8a8b-9a3cad8dc563",
+    name: "Консультация",
+    description: "Обсудить проект",
+    durationMinutes: 30,
+  };
+  vi.mocked(listMeetingTypes).mockResolvedValue({ data: [meetingType], error: undefined });
+  vi.mocked(listOwnerMeetings).mockResolvedValue({
+    data: [
+      {
+        id: "a7fd66c0-f2fd-4e50-a669-6109df2b1d5e",
+        meetingTypeId: meetingType.id,
+        startsAt: "2026-12-15T06:00:00.000Z",
+        endsAt: "2026-12-15T06:30:00.000Z",
+        guest: { name: "Анна Иванова", email: "anna@example.com" },
+        topic: "",
+      },
+      {
+        id: "b2fd66c0-f2fd-4e50-a669-6109df2b1d5e",
+        meetingTypeId: meetingType.id,
+        startsAt: "2026-12-16T06:00:00.000Z",
+        endsAt: "2026-12-16T06:30:00.000Z",
+        guest: { name: "Анна Иванова", email: "anna@example.com" },
+      },
+    ],
+    error: undefined,
+  });
+
+  renderBookingService("/owner/meetings");
+
+  const meetings = await screen.findAllByRole("listitem");
+  expect(meetings).toHaveLength(2);
+  for (const meeting of meetings) {
+    expect(within(meeting).getByText("Имя Гостя").nextElementSibling?.textContent).toBe(
+      "Анна Иванова",
+    );
+    expect(within(meeting).queryByText("Тема разговора")).toBeNull();
+  }
+});
+
 test("shows the empty Owner upcoming meetings message", async () => {
   renderBookingService("/owner/meetings");
 
@@ -521,7 +610,9 @@ test("validates guest details and submits the booking to the confirmation page",
   fireEvent.keyDown(emailInput, { key: "Enter", code: "Enter", charCode: 13 });
   fireEvent.submit(nameInput.closest("form")!);
 
-  expect(await screen.findByRole("heading", { name: "Запись подтверждена" })).toBeTruthy();
+  expect(
+    await screen.findByRole("heading", { name: "Бронь подтверждена. До встречи!" }),
+  ).toBeTruthy();
   expect(screen.getByText("Консультация")).toBeTruthy();
   const expectedDate = new Intl.DateTimeFormat(undefined, {
     day: "numeric",
@@ -536,6 +627,7 @@ test("validates guest details and submits the booking to the confirmation page",
   expect(screen.getByText("Время").nextElementSibling?.textContent).toBe(expectedTime);
   expect(screen.getByText("Анна Иванова")).toBeTruthy();
   expect(screen.getByText("anna@example.com")).toBeTruthy();
+  expect(screen.queryByText("Тема разговора")).toBeNull();
   expect(createBooking).toHaveBeenCalledWith({
     body: {
       meetingTypeId: meetingType.id,
@@ -544,6 +636,155 @@ test("validates guest details and submits the booking to the confirmation page",
     },
   });
 });
+
+test("submits an optional topic of 100 Unicode characters and shows it on the confirmation page", async () => {
+  const { meetingType, slot, guestTime } = await openGuestDetails();
+  const topicValue = "😀".repeat(100);
+  const booking: Booking = {
+    id: "a7fd66c0-f2fd-4e50-a669-6109df2b1d5e",
+    meetingTypeId: meetingType.id,
+    startsAt: slot.startsAt,
+    endsAt: slot.endsAt,
+    guest: { name: "Анна Иванова", email: "anna@example.com" },
+    topic: topicValue,
+  };
+  vi.mocked(createBooking).mockResolvedValue({ data: booking, error: undefined });
+  const topic = screen.getByRole("textbox", { name: /Тема разговора/ });
+
+  expect(topic).toHaveProperty("maxLength", -1);
+  fireEvent.change(screen.getByLabelText(/^Ваше имя/), {
+    target: { value: "Анна Иванова" },
+  });
+  fireEvent.change(screen.getByLabelText(/^Email/), {
+    target: { value: "anna@example.com" },
+  });
+  fireEvent.change(topic, { target: { value: `  ${topicValue}  ` } });
+  fireEvent.click(screen.getByRole("button", { name: "Записаться" }));
+
+  const heading = await screen.findByRole("heading", {
+    name: "Бронь подтверждена. До встречи!",
+  });
+  expect(screen.getByText("Тема разговора").nextElementSibling?.textContent).toBe(topicValue);
+  const topicLine = screen.getByText(topicValue);
+  const nextBookingLink = screen.getByRole("link", { name: "Забронировать ещё" });
+  expect(
+    heading.compareDocumentPosition(topicLine) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(
+    topicLine.compareDocumentPosition(nextBookingLink) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(nextBookingLink.getAttribute("href")).toBe("/booking");
+  expect(createBooking).toHaveBeenCalledWith({
+    body: {
+      meetingTypeId: meetingType.id,
+      startsAt: slot.startsAt,
+      guest: { name: "Анна Иванова", email: "anna@example.com" },
+      topic: booking.topic,
+    },
+  });
+
+  expect(sessionStorage.getItem("booking.topic")).toBeNull();
+
+  fireEvent.click(nextBookingLink);
+  expect(await screen.findByRole("heading", { name: "Выберите тип встречи" })).toBeTruthy();
+  expect(sessionStorage.getItem("booking.topic")).toBeNull();
+  expect(sessionStorage.getItem("booking.guestName")).toBe("Анна Иванова");
+  expect(sessionStorage.getItem("booking.guestEmail")).toBe("anna@example.com");
+
+  fireEvent.click(screen.getByRole("button", { name: /Консультация/ }));
+  fireEvent.click(screen.getByRole("button", { name: "15 декабря" }));
+  fireEvent.click(await screen.findByRole("button", { name: guestTime }));
+  fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+  expect(await screen.findByLabelText(/^Тема разговора/)).toHaveProperty("value", "");
+  expect(screen.getByLabelText(/^Ваше имя/)).toHaveProperty("value", "Анна Иванова");
+  expect(screen.getByLabelText(/^Email/)).toHaveProperty("value", "anna@example.com");
+});
+
+test("does not carry the saved topic into a new booking after successful creation", async () => {
+  const { meetingType, slot, guestTime } = await openGuestDetails();
+  const booking: Booking = {
+    id: "a7fd66c0-f2fd-4e50-a669-6109df2b1d5e",
+    meetingTypeId: meetingType.id,
+    startsAt: slot.startsAt,
+    endsAt: slot.endsAt,
+    guest: { name: "Анна Иванова", email: "anna@example.com" },
+    topic: "Обсудить план на квартал",
+  };
+  vi.mocked(createBooking).mockResolvedValue({ data: booking, error: undefined });
+  fireEvent.change(screen.getByLabelText(/^Ваше имя/), {
+    target: { value: "Анна Иванова" },
+  });
+  fireEvent.change(screen.getByLabelText(/^Email/), {
+    target: { value: "anna@example.com" },
+  });
+  fireEvent.change(screen.getByLabelText(/^Тема разговора/), {
+    target: { value: "Обсудить план на квартал" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Записаться" }));
+
+  expect(
+    await screen.findByRole("heading", { name: "Бронь подтверждена. До встречи!" }),
+  ).toBeTruthy();
+  expect(sessionStorage.getItem("booking.topic")).toBeNull();
+
+  cleanup();
+  renderBookingService("/booking");
+  fireEvent.click(await screen.findByRole("button", { name: /Консультация/ }));
+  const dateButton = await screen.findByRole("button", { name: "15 декабря" });
+  await waitFor(() => expect(dateButton).toHaveProperty("disabled", false));
+  fireEvent.click(dateButton);
+  fireEvent.click(await screen.findByRole("button", { name: guestTime }));
+  fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+
+  expect(await screen.findByLabelText(/^Тема разговора/)).toHaveProperty("value", "");
+});
+
+test.each([
+  [
+    "a topic longer than 100 trimmed characters",
+    ` ${"x".repeat(101)} `,
+    "Тема должна быть не длиннее 100 символов.",
+  ],
+  [
+    "a topic containing 101 Unicode characters after trimming",
+    ` ${"😀".repeat(101)} `,
+    "Тема должна быть не длиннее 100 символов.",
+  ],
+  [
+    "a topic containing a line break",
+    "Обсудить план\nна квартал",
+    "Тема должна быть одной строкой.",
+  ],
+])(
+  "does not submit %s and preserves entered guest data",
+  async (_description, topicValue, error) => {
+    if (/[\r\n]/.test(topicValue)) {
+      sessionStorage.setItem("booking.topic", topicValue);
+    }
+    await openGuestDetails();
+    const topic = screen.getByRole("textbox", { name: /Тема разговора/ });
+    fireEvent.change(screen.getByLabelText(/^Ваше имя/), {
+      target: { value: "Анна Иванова" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Email/), {
+      target: { value: "anna@example.com" },
+    });
+    if (!/[\r\n]/.test(topicValue)) {
+      fireEvent.change(topic, { target: { value: topicValue } });
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Записаться" }));
+
+    expect(await screen.findByText(error)).toBeTruthy();
+    expect(createBooking).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/^Ваше имя/)).toHaveProperty("value", "Анна Иванова");
+    expect(screen.getByLabelText(/^Email/)).toHaveProperty("value", "anna@example.com");
+    expect(sessionStorage.getItem("booking.topic")).toBe(topicValue);
+    if (!/[\r\n]/.test(topicValue)) {
+      expect(topic).toHaveProperty("value", topicValue);
+    }
+    expect(screen.queryByText("Это время уже занято. Выберите другой слот.")).toBeNull();
+  },
+);
 
 test("returns to Booking when guest details are opened without a selected slot", async () => {
   renderBookingService("/booking/guest-details");
@@ -578,6 +819,9 @@ test.each([
     data: undefined,
     error,
   });
+  fireEvent.change(screen.getByLabelText(/^Тема разговора/), {
+    target: { value: "Обсудить план на квартал" },
+  });
   fireEvent.change(screen.getByLabelText(/^Ваше имя/), {
     target: { value: "Анна Иванова" },
   });
@@ -588,6 +832,10 @@ test.each([
   expect(screen.queryByText("do not show this technical message")).toBeNull();
   expect(screen.getByLabelText(/^Ваше имя/)).toHaveProperty("value", "Анна Иванова");
   expect(screen.getByLabelText(/^Email/)).toHaveProperty("value", "anna@example.com");
+  expect(screen.getByLabelText(/^Тема разговора/)).toHaveProperty(
+    "value",
+    "Обсудить план на квартал",
+  );
 
   fireEvent.click(screen.getByRole("link", { name: "Назад" }));
   expect(await screen.findByRole("heading", { name: "Выберите тип встречи" })).toBeTruthy();
@@ -604,4 +852,8 @@ test.each([
 
   expect(await screen.findByLabelText(/^Ваше имя/)).toHaveProperty("value", "Анна Иванова");
   expect(screen.getByLabelText(/^Email/)).toHaveProperty("value", "anna@example.com");
+  expect(screen.getByLabelText(/^Тема разговора/)).toHaveProperty(
+    "value",
+    "Обсудить план на квартал",
+  );
 });

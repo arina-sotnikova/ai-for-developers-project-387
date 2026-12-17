@@ -151,6 +151,8 @@ components:
           format: date-time
         guest:
           $ref: '#/components/schemas/Guest'
+        topic:
+          $ref: '#/components/schemas/BookingTopic'
     BookingConflictError:
       type: object
       required:
@@ -168,6 +170,9 @@ components:
           required:
             - code
             - message
+    BookingTopic:
+      type: string
+      pattern: ^(?![\s\S]*[\r\n])\s*[^\r\n]{0,100}\s*$
     CreateBookingRequest:
       type: object
       required:
@@ -183,6 +188,8 @@ components:
           format: date-time
         guest:
           $ref: '#/components/schemas/Guest'
+        topic:
+          $ref: '#/components/schemas/BookingTopic'
     CreateMeetingTypeRequest:
       type: object
       required:

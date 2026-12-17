@@ -40,6 +40,10 @@ model Guest {
   email: string;
 }
 
+// Length is measured in Unicode code points; edge whitespace is excluded from the bound, and CR and LF are always rejected.
+@pattern("^(?![\\s\\S]*[\\r\\n])\\s*[^\\r\\n]{0,100}\\s*$")
+scalar BookingTopic extends string;
+
 model Booking {
   @format("uuid")
   id: string;
@@ -48,6 +52,7 @@ model Booking {
   startsAt: utcDateTime;
   endsAt: utcDateTime;
   guest: Guest;
+  topic?: BookingTopic;
 }
 
 model CreateBookingRequest {
@@ -55,6 +60,7 @@ model CreateBookingRequest {
   meetingTypeId: string;
   startsAt: utcDateTime;
   guest: Guest;
+  topic?: BookingTopic;
 }
 
 model ValidationError {

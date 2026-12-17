@@ -10,6 +10,7 @@ export type Booking = {
     startsAt: string;
     endsAt: string;
     guest: Guest;
+    topic?: BookingTopic;
 };
 
 export type BookingConflictError = {
@@ -19,10 +20,13 @@ export type BookingConflictError = {
     };
 };
 
+export type BookingTopic = string;
+
 export type CreateBookingRequest = {
     meetingTypeId: string;
     startsAt: string;
     guest: Guest;
+    topic?: BookingTopic;
 };
 
 export type CreateMeetingTypeRequest = {
