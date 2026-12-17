@@ -1,7 +1,11 @@
 name: opencode
 
+# Имя запуска нужно пределу запусков: задание budget отбирает историю запусков
+# по имени «opencode #<номер issue или pull request>».
+run-name: "opencode #${{ github.event.issue.number || github.event.pull_request.number }}"
+
 # Агент отвечает на команды /oc и /opencode в обсуждениях issue и pull request.
-# Запускает его только владелец репозитория; комментарии ботов игнорируются.
+# Запускают его только владелец репозитория; комментарии ботов игнорируются.
 on:
   # Агенту нужны комментарии к issue и pull request, а также к строкам diff.
   issue_comment:
@@ -16,7 +20,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  opencode:
+  # Предел запусков проверяется до вызова модели. Счётчик — история запусков
+  # Actions: у токена агента нет прав на Actions, поэтому он её не перепишет.
+  budget:
     if: |
       github.event.comment.user.type != 'Bot' &&
       github.event.comment.user.login == github.repository_owner &&
@@ -25,11 +31,50 @@ jobs:
        startsWith(github.event.comment.body, '/opencode') ||
        contains(github.event.comment.body, ' /opencode'))
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      allowed: ${{ steps.budget.outputs.allowed }}
+      used: ${{ steps.budget.outputs.used }}
+      limit: ${{ steps.budget.outputs.limit }}
+    steps:
+      - name: Посчитать запуски агента
+        id: budget
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LIMIT: 3
+        run: |
+          set -euo pipefail
+          number="${{ github.event.issue.number || github.event.pull_request.number }}"
+          marker="opencode #$number"
+          used=0
+          # Предел действует на pull request. Для issue бюджет не ограничивается.
+          if jq -e '(.issue.pull_request // .pull_request)' "$GITHUB_EVENT_PATH" > /dev/null; then
+            used=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/opencode.yml/runs?per_page=100" \
+              --jq "[.workflow_runs[] | select(.name == \"$marker\") | select(.conclusion != \"skipped\")] | map(.run_attempt) | add // 0")
+          fi
+          if [ "$used" -le "$LIMIT" ]; then allowed=true; else allowed=false; fi
+          {
+            echo "used=$used"
+            echo "limit=$LIMIT"
+            echo "allowed=$allowed"
+          } >> "$GITHUB_OUTPUT"
+          echo "Использовано попыток, включая текущую: $used из $LIMIT. Запуск разрешён: $allowed."
+
+  opencode:
+    needs: budget
+    if: needs.budget.outputs.allowed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       issues: write
       pull-requests: write
+    outputs:
+      agent_exit: ${{ steps.agent.outputs.agent_exit }}
+      infra: ${{ steps.agent.outputs.infra }}
     steps:
       # Ветку и PR агент отправляет токеном из AGENT_GITHUB_TOKEN.
       - name: Checkout repository
@@ -56,6 +101,7 @@ jobs:
           git config --global user.email "opencode-agent@users.noreply.github.com"
 
       - name: Run OpenCode
+        id: agent
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           # Комментарии идут через GITHUB_TOKEN и не запускают новые воркфлоу.
@@ -66,7 +112,13 @@ jobs:
           # На раннере некому ответить на вопрос агента.
           OPENCODE_CONFIG_CONTENT: '{"permissions":[{"action":"question","resource":"*","effect":"deny"}]}'
         run: |
-          timeout -k 10s 420s opencode run --standalone --auto --archived --model opencode/deepseek-v4.1-flash "
+          if [ -z "${OPENCODE_API_KEY}" ]; then
+            echo "agent_exit=1" >> "$GITHUB_OUTPUT"
+            echo "infra=Отсутствует секрет OPENCODE_API_KEY" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          set +e
+          timeout -k 10s 600s opencode run --standalone --auto --archived --model opencode/deepseek-v4.1-flash "
             You are the coding agent of the repository $GITHUB_REPOSITORY, started by GitHub Actions.
             A trusted human commented on issue or pull request #$NUMBER. The comment is your task.
             Read AGENTS.md first. Read the discussion with gh issue view $NUMBER --comments.
@@ -79,3 +131,71 @@ jobs:
             Comment:
             $COMMENT_BODY
           " < /dev/null
+          code=$?
+          set -e
+          echo "agent_exit=$code" >> "$GITHUB_OUTPUT"
+          exit $code
+
+  # Итог публикуется без модели и получает время после остановки агента.
+  report:
+    needs: [budget, opencode]
+    if: always() && needs.budget.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - name: Опубликовать итог
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LIMIT: ${{ needs.budget.outputs.limit }}
+          ALLOWED: ${{ needs.budget.outputs.allowed }}
+          USED: ${{ needs.budget.outputs.used }}
+          AGENT_RESULT: ${{ needs.opencode.result }}
+          AGENT_EXIT: ${{ needs.opencode.outputs.agent_exit }}
+          INFRA: ${{ needs.opencode.outputs.infra }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          number="${{ github.event.issue.number || github.event.pull_request.number }}"
+          reason=""
+          detail=""
+          if [ "$ALLOWED" != "true" ]; then
+            reason="limit_exhausted"
+            done_count=$((USED - 1))
+            if [ "$done_count" -gt "$LIMIT" ]; then done_count=$LIMIT; fi
+            detail="предел запусков агента на этот pull request исчерпан: выполнено $done_count из $LIMIT, текущая команда отклонена до вызова модели"
+          elif [ "$AGENT_RESULT" = "success" ]; then
+            echo "Агент завершился успешно — комментарий не нужен."
+            exit 0
+          elif [ "$AGENT_RESULT" = "cancelled" ]; then
+            reason="timeout"
+            detail="задание агента остановлено по тайм-ауту или отменено"
+          elif [ -n "$INFRA" ]; then
+            reason="infra"
+            detail="$INFRA"
+          elif [ -z "$AGENT_EXIT" ]; then
+            reason="infra"
+            detail="сбой подготовки инструментов раннера, агент не запускался"
+          elif [ "$AGENT_EXIT" = "124" ] || [ "$AGENT_EXIT" = "137" ]; then
+            reason="timeout"
+            detail="агент остановлен по тайм-ауту шага"
+          else
+            reason="agent_failed"
+            detail="агент завершился с кодом $AGENT_EXIT"
+          fi
+          last_sha=$(gh pr view "$number" --json headRefOid --jq .headRefOid 2>/dev/null \
+            || gh api "repos/$GITHUB_REPOSITORY/commits/${{ github.event.repository.default_branch }}" --jq .sha)
+          report="$RUNNER_TEMP/report.md"
+          {
+            echo "**Нужен человек.** Команда агента не выполнена."
+            echo
+            echo "- Причина: \`$reason\` — $detail."
+            echo "- Последний SHA: \`$last_sha\`."
+            echo "- Логи: $RUN_URL."
+            echo
+            echo "Следующее действие выбирает человек: изменить подход или завершить правку самостоятельно."
+          } > "$report"
+          gh issue comment "$number" --body-file "$report"
