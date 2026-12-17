@@ -637,9 +637,9 @@ test("validates guest details and submits the booking to the confirmation page",
   });
 });
 
-test("submits an optional topic and shows it on the confirmation page", async () => {
+test("submits an optional topic of 100 Unicode characters and shows it on the confirmation page", async () => {
   const { meetingType, slot, guestTime } = await openGuestDetails();
-  const topicValue = "x".repeat(100);
+  const topicValue = "😀".repeat(100);
   const booking: Booking = {
     id: "a7fd66c0-f2fd-4e50-a669-6109df2b1d5e",
     meetingTypeId: meetingType.id,
@@ -743,6 +743,11 @@ test.each([
   [
     "a topic longer than 100 trimmed characters",
     ` ${"x".repeat(101)} `,
+    "Тема должна быть не длиннее 100 символов.",
+  ],
+  [
+    "a topic containing 101 Unicode characters after trimming",
+    ` ${"😀".repeat(101)} `,
     "Тема должна быть не длиннее 100 символов.",
   ],
   [

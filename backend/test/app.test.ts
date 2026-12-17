@@ -413,8 +413,8 @@ test("POST /api/bookings stores topic and returns it in upcoming Owner meetings"
 });
 
 test.each([
-  ["a topic longer than 100 UTF-16 code units", "x".repeat(101)],
-  ["a topic containing 102 UTF-16 code units", "😀".repeat(51)],
+  ["a topic longer than 100 Unicode characters", "x".repeat(101)],
+  ["a topic containing 101 Unicode characters", "😀".repeat(101)],
   ["a topic containing a line break", "Обсудить план\nна квартал"],
   ["a topic containing a carriage return", "Обсудить план\rна квартал"],
 ])("POST /api/bookings rejects %s without occupying the slot", async (_description, topic) => {
@@ -455,6 +455,27 @@ test.each([
     startsAt: "2026-12-15T06:15:00.000Z",
     endsAt: "2026-12-15T06:45:00.000Z",
   });
+  await app.close();
+});
+
+test("POST /api/bookings accepts a topic of 100 Unicode characters after trimming", async () => {
+  const app = buildApp({ now: () => new Date(FIXED_NOW) });
+  const meetingType = await createMeetingType(app, 30);
+  const topic = "😀".repeat(100);
+
+  const created = await app.inject({
+    method: "POST",
+    url: "/api/bookings",
+    payload: {
+      meetingTypeId: meetingType.json().id,
+      startsAt: "2026-12-15T06:15:00Z",
+      guest: { name: "Анна Иванова", email: "anna@example.com" },
+      topic: `  ${topic}  `,
+    },
+  });
+
+  expect(created.statusCode).toBe(201);
+  expect(created.json().topic).toBe(topic);
   await app.close();
 });
 

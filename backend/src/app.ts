@@ -65,7 +65,7 @@ const buildApp = (options: AppOptions = {}): FastifyInstance => {
       const requestedTopic = request.body.topic;
       if (
         requestedTopic !== undefined &&
-        (requestedTopic.trim().length > 100 || /[\r\n]/.test(requestedTopic))
+        (Array.from(requestedTopic.trim()).length > 100 || /[\r\n]/.test(requestedTopic))
       ) {
         reply.code(400).send({
           error: {

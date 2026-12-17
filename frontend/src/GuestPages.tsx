@@ -297,7 +297,7 @@ export function GuestDetailsPage() {
         ? "Введите корректный email."
         : "";
   const topicValidationError =
-    topic.trim().length > 100
+    Array.from(topic.trim()).length > 100
       ? "Тема должна быть не длиннее 100 символов."
       : /[\r\n]/.test(topic)
         ? "Тема должна быть одной строкой."

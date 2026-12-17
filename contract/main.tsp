@@ -40,7 +40,7 @@ model Guest {
   email: string;
 }
 
-// Edge whitespace is excluded from the length bound; CR and LF are always rejected.
+// Length is measured in Unicode code points; edge whitespace is excluded from the bound, and CR and LF are always rejected.
 @pattern("^(?![\\s\\S]*[\\r\\n])\\s*[^\\r\\n]{0,100}\\s*$")
 scalar BookingTopic extends string;
 
