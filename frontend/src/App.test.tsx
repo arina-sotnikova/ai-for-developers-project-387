@@ -413,6 +413,95 @@ test("shows upcoming Owner meetings in Moscow time without guest email", async (
   expect(listOwnerMeetings).toHaveBeenCalledOnce();
 });
 
+test("shows each upcoming Owner meeting topic below the guest name", async () => {
+  const meetingType: MeetingType = {
+    id: "5b673c17-41b8-4efb-8a8b-9a3cad8dc563",
+    name: "Консультация",
+    description: "Обсудить проект",
+    durationMinutes: 30,
+  };
+  vi.mocked(listMeetingTypes).mockResolvedValue({ data: [meetingType], error: undefined });
+  vi.mocked(listOwnerMeetings).mockResolvedValue({
+    data: [
+      {
+        id: "a7fd66c0-f2fd-4e50-a669-6109df2b1d5e",
+        meetingTypeId: meetingType.id,
+        startsAt: "2026-12-15T06:00:00.000Z",
+        endsAt: "2026-12-15T06:30:00.000Z",
+        guest: { name: "Анна Иванова", email: "anna@example.com" },
+        topic: "Обсудить план на квартал",
+      },
+      {
+        id: "b2fd66c0-f2fd-4e50-a669-6109df2b1d5e",
+        meetingTypeId: meetingType.id,
+        startsAt: "2026-12-16T06:00:00.000Z",
+        endsAt: "2026-12-16T06:30:00.000Z",
+        guest: { name: "Анна Иванова", email: "anna@example.com" },
+        topic: "Обсудить бюджет",
+      },
+    ],
+    error: undefined,
+  });
+
+  renderBookingService("/owner/meetings");
+
+  const meetings = await screen.findAllByRole("listitem");
+  expect(meetings).toHaveLength(2);
+  expect(
+    within(meetings[0]!).getByText("Имя Гостя").nextElementSibling?.nextElementSibling?.textContent,
+  ).toBe("Тема разговора");
+  expect(within(meetings[0]!).getByText("Тема разговора").nextElementSibling?.textContent).toBe(
+    "Обсудить план на квартал",
+  );
+  expect(
+    within(meetings[1]!).getByText("Имя Гостя").nextElementSibling?.nextElementSibling?.textContent,
+  ).toBe("Тема разговора");
+  expect(within(meetings[1]!).getByText("Тема разговора").nextElementSibling?.textContent).toBe(
+    "Обсудить бюджет",
+  );
+});
+
+test("does not show a topic label for empty or absent Owner meeting topics", async () => {
+  const meetingType: MeetingType = {
+    id: "5b673c17-41b8-4efb-8a8b-9a3cad8dc563",
+    name: "Консультация",
+    description: "Обсудить проект",
+    durationMinutes: 30,
+  };
+  vi.mocked(listMeetingTypes).mockResolvedValue({ data: [meetingType], error: undefined });
+  vi.mocked(listOwnerMeetings).mockResolvedValue({
+    data: [
+      {
+        id: "a7fd66c0-f2fd-4e50-a669-6109df2b1d5e",
+        meetingTypeId: meetingType.id,
+        startsAt: "2026-12-15T06:00:00.000Z",
+        endsAt: "2026-12-15T06:30:00.000Z",
+        guest: { name: "Анна Иванова", email: "anna@example.com" },
+        topic: "",
+      },
+      {
+        id: "b2fd66c0-f2fd-4e50-a669-6109df2b1d5e",
+        meetingTypeId: meetingType.id,
+        startsAt: "2026-12-16T06:00:00.000Z",
+        endsAt: "2026-12-16T06:30:00.000Z",
+        guest: { name: "Анна Иванова", email: "anna@example.com" },
+      },
+    ],
+    error: undefined,
+  });
+
+  renderBookingService("/owner/meetings");
+
+  const meetings = await screen.findAllByRole("listitem");
+  expect(meetings).toHaveLength(2);
+  for (const meeting of meetings) {
+    expect(within(meeting).getByText("Имя Гостя").nextElementSibling?.textContent).toBe(
+      "Анна Иванова",
+    );
+    expect(within(meeting).queryByText("Тема разговора")).toBeNull();
+  }
+});
+
 test("shows the empty Owner upcoming meetings message", async () => {
   renderBookingService("/owner/meetings");
 

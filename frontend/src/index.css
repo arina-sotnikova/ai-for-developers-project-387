@@ -46,6 +46,10 @@ body {
   list-style: none;
 }
 
+.booking-topic {
+  overflow-wrap: anywhere;
+}
+
 .meeting-type-option {
   display: flex;
   width: 100%;
