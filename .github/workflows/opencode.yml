@@ -158,6 +158,7 @@ jobs:
           INFRA: ${{ needs.opencode.outputs.infra }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          # Задание без checkout: репозиторий для gh указывается явно.
           set -euo pipefail
           number="${{ github.event.issue.number || github.event.pull_request.number }}"
           reason=""
@@ -186,7 +187,7 @@ jobs:
             reason="agent_failed"
             detail="агент завершился с кодом $AGENT_EXIT"
           fi
-          last_sha=$(gh pr view "$number" --json headRefOid --jq .headRefOid 2>/dev/null \
+          last_sha=$(gh pr view "$number" --repo "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid 2>/dev/null \
             || gh api "repos/$GITHUB_REPOSITORY/commits/${{ github.event.repository.default_branch }}" --jq .sha)
           report="$RUNNER_TEMP/report.md"
           {
@@ -198,4 +199,4 @@ jobs:
             echo
             echo "Следующее действие выбирает человек: изменить подход или завершить правку самостоятельно."
           } > "$report"
-          gh issue comment "$number" --body-file "$report"
+          gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body-file "$report"
