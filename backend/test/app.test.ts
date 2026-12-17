@@ -381,6 +381,34 @@ test("POST /api/bookings creates a booking with its server-calculated end", asyn
     endsAt: "2026-12-15T06:45:00.000Z",
     guest: { name: "Анна Иванова", email: "anna@example.com" },
   });
+  expect(response.json()).not.toHaveProperty("topic");
+  await app.close();
+});
+
+test("POST /api/bookings stores topic and returns it in upcoming Owner meetings", async () => {
+  const app = buildApp({ now: () => new Date(FIXED_NOW) });
+  const meetingType = await createMeetingType(app, 30);
+  const topic = "Обсудить план на квартал";
+
+  const created = await app.inject({
+    method: "POST",
+    url: "/api/bookings",
+    payload: {
+      meetingTypeId: meetingType.json().id,
+      startsAt: "2026-12-15T06:15:00Z",
+      guest: { name: "Анна Иванова", email: "anna@example.com" },
+      topic,
+    },
+  });
+  const upcoming = await app.inject({
+    method: "GET",
+    url: "/api/owner/meetings",
+  });
+
+  expect(created.statusCode).toBe(201);
+  expect(created.json().topic).toBe(topic);
+  expect(upcoming.statusCode).toBe(200);
+  expect(upcoming.json()).toEqual([created.json()]);
   await app.close();
 });
 

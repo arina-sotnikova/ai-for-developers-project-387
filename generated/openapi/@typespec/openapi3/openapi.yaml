@@ -151,6 +151,8 @@ components:
           format: date-time
         guest:
           $ref: '#/components/schemas/Guest'
+        topic:
+          type: string
     BookingConflictError:
       type: object
       required:
@@ -183,6 +185,8 @@ components:
           format: date-time
         guest:
           $ref: '#/components/schemas/Guest'
+        topic:
+          type: string
     CreateMeetingTypeRequest:
       type: object
       required:

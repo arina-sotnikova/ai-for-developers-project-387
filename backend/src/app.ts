@@ -133,6 +133,7 @@ const buildApp = (options: AppOptions = {}): FastifyInstance => {
         startsAt: new Date(startsAt).toISOString(),
         endsAt: new Date(endsAt).toISOString(),
         guest: request.body.guest,
+        ...(request.body.topic?.trim() ? { topic: request.body.topic.trim() } : {}),
       };
       bookings.push(booking);
       reply.code(201).send(booking);
