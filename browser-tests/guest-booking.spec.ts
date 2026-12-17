@@ -54,7 +54,13 @@ test("guest completes a booking from the home page to confirmation", async ({ pa
 
   await expect(page.getByRole("heading", { name: "Ваши данные" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: /Тема разговора/ })).toHaveValue("");
+  const bookingRequestPromise = page.waitForRequest(
+    (request) => request.method() === "POST" && request.url().endsWith("/api/bookings"),
+  );
   await page.getByRole("button", { name: "Записаться" }).click();
+  const bookingRequest = await bookingRequestPromise;
+  const bookingRequestBody = bookingRequest.postDataJSON() as Record<string, unknown>;
+  expect(bookingRequestBody).not.toHaveProperty("topic");
 
   await expect(
     page.getByRole("heading", { name: "Бронь подтверждена. До встречи!" }),
