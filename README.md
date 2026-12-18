@@ -195,6 +195,27 @@ Workflow `opencode-triage` запускается только при созда
 
 Примеры: [обращение, разобранное автотриажем](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/8), [исходное обращение](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/3), [спецификация](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/4), [тикеты](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/5), [комментарий согласования](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/3#issuecomment-7798691617).
 
+### Аудит по расписанию
+
+Workflow `opencode-audit` запускает аудит раз в сутки в 03:17 по Москве и вручную с выбором источника: `lighthouse` проверяет приложение по адресу из переменной `APP_URL`, а `training` использует подготовленный учебный отчёт. GitHub может задержать или пропустить запуск по расписанию; в публичном репозитории расписание отключается после 60 дней без активности. [Запуски `opencode-audit`](https://github.com/arina-sotnikova/ai-for-developers-project-387/actions/workflows/opencode-audit.yml).
+
+Для настоящей проверки нужна переменная репозитория `APP_URL`. Она задаётся в **Settings → Secrets and variables → Actions → Variables**. Сейчас в ней указан адрес `https://booking-a-call-production.up.railway.app/`.
+
+Агент читает репозиторий и может создавать issue и комментарии; код и pull request он не меняет. Каждая новая находка получает отдельный issue с меткой `audit`, учебная находка — с меткой `training`. Вывод каждого прогона сохраняется комментарием в [журнале аудита #12](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/12). Журнал и задачи остаются в репозитории. Отчёт прогона хранится 30 дней в артефакте `opencode-audit-<источник>-<номер запуска>`; внутри находятся `report.json`, `lighthouse.html`, `summary.md` и `agent-output.txt`. На раннере отчёты лежат вне рабочего дерева; `.lighthouseci/` добавлен в `.gitignore`.
+
+После push с настройкой воркфлоу до ручных запусков прошёл [запуск по расписанию](https://github.com/arina-sotnikova/ai-for-developers-project-387/actions/runs/50231061127): он создал журнал #12 и задачи [#13](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/13), [#14](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/14) и [#15](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/15). Поэтому в первом ручном прогоне эти находки уже были известны.
+
+Результаты четырёх ручных запусков:
+
+1. [`lighthouse`, запуск 3](https://github.com/arina-sotnikova/ai-for-developers-project-387/actions/runs/50244412972), артефакт `opencode-audit-lighthouse-3`: новых задач нет, три находки уже известны — #13, #14 и #15.
+2. [`lighthouse`, запуск 4](https://github.com/arina-sotnikova/ai-for-developers-project-387/actions/runs/50244922039), артефакт `opencode-audit-lighthouse-4`: создана задача [#16](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/16) по оценке скорости ниже 90; находки #13, #14 и #15 уже известны.
+3. [`training`, запуск 5](https://github.com/arina-sotnikova/ai-for-developers-project-387/actions/runs/50245835264), артефакт `opencode-audit-training-5`: создана учебная задача [#17](https://github.com/arina-sotnikova/ai-for-developers-project-387/issues/17).
+4. [`training`, запуск 6](https://github.com/arina-sotnikova/ai-for-developers-project-387/actions/runs/50246160309), артефакт `opencode-audit-training-6`: новых задач нет, учебная находка уже известна — #17.
+
+**Личные выводы.**
+
+Для работы над последним шагом мне нужно было изучить дополнительные материалы, чтобы разобраться, для чего и как используется lighthouse. Чтение отчетов аудитов тоже не с первого взгляда показалось очевидным, но в целом на выполнение задания каких-то гигантских умственных усилий не потребовалось. Правда, не знаю, хорошо это или плохо :) А что касается настройки работы агентом, то меня, можно сказать, порадовало, что агент быстренько смог все настроить и почти правильно. Остается открытым вопрос, как такие вещи встраивать в большие легаси проекты с большой волокитой в виде бюрократических согласований и процедур доказывания коллегам важность инструментов. Но в целом впечатления, скорее, позитивные.
+
 ## Первый проект
 
 Работа над продолжением начата от версии `v0.2.0` первого проекта — коммита [`98433e0`](https://github.com/arina-sotnikova/ai-for-developers-project-386/commit/98433e00c0fc75e5e369362c7f1d92ebb2de79c5) репозитория [arina-sotnikova/ai-for-developers-project-386](https://github.com/arina-sotnikova/ai-for-developers-project-386).
